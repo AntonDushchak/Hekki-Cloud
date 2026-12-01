@@ -1,21 +1,63 @@
 # HekkiCloud
 
-A .NET 10 application for cloud-based services.
+API that stores the data of karting clubs and decides who can see it.
 
-## Status
+| Project | Purpose |
+|---|---|
+| `HekkiCloud.Domain` | Entities and rules |
+| `HekkiCloud.Application` | Actions |
+| `HekkiCloud.Infrastructure` | PostgreSQL and external services |
+| `HekkiCloud.Contracts` | Requests and responses of the API |
+| `HekkiCloud.Api` | Endpoints, keys and sign-in |
+| `HekkiCloud.Admin` | Platform admin application (WPF) |
 
-Work in progress.
+`Domain`, `Application`, `Infrastructure` and `Api` have the same folders, one per module (`Access`, `Clubs`, ...).
+`Admin` references only `Contracts` and works through the API.
 
-## Getting Started
+## Start
 
-1. Install the .NET 10 SDK.
-2. Clone this repository.
-3. Build the solution:
+Requires .NET 10 SDK, `dotnet-ef` and PostgreSQL.
 
-```bash
-dotnet build HekkiCloud.slnx
+1. Create the roles and the database in `psql` as `postgres`. `hekki_cloud_owner` runs migrations and owns the tables, `hekki_cloud` is used by the API. They are separate because row-level security does not apply to the table owner by default, and never to a superuser.
+
+   ```sql
+   CREATE ROLE hekki_cloud_owner LOGIN NOSUPERUSER NOBYPASSRLS;
+   \password hekki_cloud_owner
+   CREATE ROLE hekki_cloud LOGIN NOSUPERUSER NOBYPASSRLS;
+   \password hekki_cloud
+   CREATE DATABASE hekki_cloud OWNER hekki_cloud_owner;
+   \c hekki_cloud
+   GRANT USAGE ON SCHEMA public TO hekki_cloud;
+   REVOKE CREATE ON SCHEMA public FROM PUBLIC, hekki_cloud;
+   ALTER DEFAULT PRIVILEGES FOR ROLE hekki_cloud_owner IN SCHEMA public
+     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO hekki_cloud;
+   ALTER DEFAULT PRIVILEGES FOR ROLE hekki_cloud_owner IN SCHEMA public
+     GRANT USAGE, SELECT ON SEQUENCES TO hekki_cloud;
+   ```
+
+2. Save both connection strings outside the repository: in Visual Studio, right-click `HekkiCloud.Api` → **Manage User Secrets**.
+
+   ```json
+   {
+     "ConnectionStrings:HekkiCloud": "Host=localhost;Port=5432;Database=hekki_cloud;Username=hekki_cloud;Password=<password>",
+     "ConnectionStrings:HekkiCloudOwner": "Host=localhost;Port=5432;Database=hekki_cloud;Username=hekki_cloud_owner;Password=<password>"
+   }
+   ```
+
+   Only `dotnet ef` uses `HekkiCloudOwner`. On a server, do not give it to the running API.
+
+3. Run:
+
+   ```powershell
+   dotnet run --project HekkiCloud.Api
+   ```
+
+`/health/live` — the API is running, `/health/ready` — the database is reachable, `/openapi/v1.json` — API description (Development only).
+
+## Tests
+
+```powershell
+dotnet test HekkiCloud.slnx
 ```
 
-## License
-
-License information will be added later.
+The database test runs only when `HEKKI_CLOUD_TEST_DB` contains a connection string.

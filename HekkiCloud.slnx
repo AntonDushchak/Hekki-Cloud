@@ -1,8 +1,10 @@
 <Solution>
   <Project Path="Api.IntegrationTests/Api.IntegrationTests.csproj" />
   <Project Path="Application.Tests/Application.Tests.csproj" />
+  <Project Path="HekkiCloud.Admin/HekkiCloud.Admin.csproj" />
   <Project Path="HekkiCloud.Api/HekkiCloud.Api.csproj" />
   <Project Path="HekkiCloud.Application/HekkiCloud.Application.csproj" />
+  <Project Path="HekkiCloud.Contracts/HekkiCloud.Contracts.csproj" />
   <Project Path="HekkiCloud.Domain/HekkiCloud.Domain.csproj" />
   <Project Path="HekkiCloud.Infrastructure/HekkiCloud.Infrastructure.csproj" />
 </Solution>
