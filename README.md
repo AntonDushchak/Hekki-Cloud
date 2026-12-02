@@ -78,6 +78,30 @@ Requires .NET 10 SDK, `dotnet-ef` and PostgreSQL.
 
 `/health/live` — the API is running, `/health/ready` — the database is reachable, `/openapi/v1.json` — API description (Development only).
 
+## Row-level security
+
+Tables with club data are protected in the database. Each connection says who is asking:
+
+| Setting | Meaning |
+|---|---|
+| `app.club_id` | the club; its rows are visible and writable |
+| `app.platform` = `on` | the platform admin; all rows |
+
+With neither set, `hekki_cloud` sees no rows. `hekki_cloud_owner` owns the tables, so the policies do not apply to it.
+
+| Tables | Club | Platform |
+|---|---|---|
+| `tracks`, `club_staff`, `audit_log` | reads and writes its own rows | all |
+| `clubs`, `groups`, `group_clubs` | reads itself, its groups and memberships | all |
+| `accounts` and other Identity tables | no policies yet | all |
+
+To try it in `psql` as `hekki_cloud`:
+
+```sql
+SELECT set_config('app.club_id', '<club id>', false);
+SELECT * FROM tracks;
+```
+
 ## Tests
 
 ```powershell
