@@ -15,7 +15,15 @@ public static class DependencyInjection
         if (string.IsNullOrWhiteSpace(connection))
             throw new InvalidOperationException($"Connection string '{ConnectionName}' is not set, see README.md");
 
-        services.AddDbContext<HekkiCloudDbContext>(options => options.UseNpgsql(connection));
+        services.AddScoped<AccessInterceptor>();
+
+        services.AddDbContext<HekkiCloudDbContext>((sp, options) =>
+        {
+            var interceptor = sp.GetRequiredService<AccessInterceptor>();
+
+            options.UseNpgsql(connection)
+                .AddInterceptors(interceptor);
+        });
         services.AddHealthChecks().AddDbContextCheck<HekkiCloudDbContext>("database");
         return services;
     }
