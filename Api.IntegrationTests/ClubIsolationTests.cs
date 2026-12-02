@@ -1,6 +1,8 @@
 using HekkiCloud.Domain.Access;
 using HekkiCloud.Domain.Clubs;
 using HekkiCloud.Infrastructure.Access;
+using System.Security.Cryptography;
+using HekkiCloud.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -21,6 +23,8 @@ public class ClubIsolationTests
     private Track _trackA = null!;
     private Track _trackB = null!;
     private Group _group = null!;
+    private ApiKey _keyA = null!;
+    private ApiKey _revokedKeyA = null!;
 
     [OneTimeSetUp]
     public async Task CreateTwoClubs()
@@ -30,7 +34,7 @@ public class ClubIsolationTests
         await using var db = TestDatabase.AsOwner();
         await db.Database.MigrateAsync();
         await db.Database.ExecuteSqlRawAsync("""
-            TRUNCATE audit_log, club_staff, group_clubs, groups, tracks, clubs, accounts CASCADE;
+            TRUNCATE api_keys, audit_log, club_staff, group_clubs, groups, tracks, clubs, accounts CASCADE;
             REVOKE ALL ON "__EFMigrationsHistory" FROM hekki_cloud;
             """);
 
@@ -40,6 +44,9 @@ public class ClubIsolationTests
         _trackB = new Track(_clubB.Id, "Track B");
         _group = new Group("League");
         _group.AddClub(_clubA.Id);
+        _keyA = Key(_clubA.Id);
+        _revokedKeyA = Key(_clubA.Id);
+        _revokedKeyA.Revoke(DateTimeOffset.UtcNow);
 
         db.AddRange(_clubA, _clubB, _trackA, _trackB, _group);
         db.Add(new Account { Id = AccountId, UserName = "staff", NormalizedUserName = "STAFF" });
@@ -48,7 +55,8 @@ public class ClubIsolationTests
             new ClubStaff(AccountId, _clubB.Id, ClubStaffRole.Cashier),
             Entry(_clubA.Id, "a"),
             Entry(_clubB.Id, "b"),
-            Entry(null, "platform"));
+            Entry(null, "platform"),
+            _keyA, _revokedKeyA, Key(_clubB.Id));
         await db.SaveChangesAsync();
     }
 
@@ -64,6 +72,7 @@ public class ClubIsolationTests
             Assert.That(await db.Set<Group>().CountAsync(), Is.Zero);
             Assert.That(await db.Set<ClubStaff>().CountAsync(), Is.Zero);
             Assert.That(await db.Set<AuditEntry>().CountAsync(), Is.Zero);
+            Assert.That(await db.Set<ApiKey>().CountAsync(), Is.Zero);
         });
     }
 
@@ -79,6 +88,7 @@ public class ClubIsolationTests
             Assert.That(await db.Set<Group>().Select(x => x.Name).ToListAsync(), Is.EqualTo(new[] { "League" }));
             Assert.That(await db.Set<ClubStaff>().Select(x => x.ClubId).ToListAsync(), Is.EqualTo(new[] { _clubA.Id }));
             Assert.That(await db.Set<AuditEntry>().Select(x => x.Action).ToListAsync(), Is.EqualTo(new[] { "a" }));
+            Assert.That(await db.Set<ApiKey>().Select(x => x.ClubId).Distinct().ToListAsync(), Is.EqualTo(new[] { _clubA.Id }));
         });
     }
 
@@ -182,6 +192,27 @@ public class ClubIsolationTests
             Assert.That(tracks, Is.EqualTo(expected), $"club {access.ClubId}, platform {access.IsPlatform}");
         }
     }
+
+    [Test]
+    public async Task Key_lookup_finds_only_active_keys()
+    {
+        // The API does not know the club yet, so it looks the key up as nobody.
+        await using var db = TestDatabase.As(TestAccess.Nobody);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await FindClub(db, _keyA.Hash), Is.EqualTo(new[] { _clubA.Id }));
+            Assert.That(await FindClub(db, _revokedKeyA.Hash), Is.Empty);
+            Assert.That(await FindClub(db, new string('0', 64)), Is.Empty);
+        });
+    }
+
+    private static Task<List<Guid>> FindClub(HekkiCloudDbContext db, string hash) =>
+        db.Database.SqlQuery<Guid>($"""SELECT club_id AS "Value" FROM find_api_key({hash})""").ToListAsync();
+
+    private static ApiKey Key(Guid clubId) =>
+        new(clubId, "test", "hk_test", Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)),
+            ["racers:read"], DateTimeOffset.UtcNow.AddMinutes(-1));
 
     private static AuditEntry Entry(Guid? clubId, string action) =>
         new(DateTimeOffset.UtcNow, AccountId, clubId, action, "test", Guid.NewGuid(), "{}");

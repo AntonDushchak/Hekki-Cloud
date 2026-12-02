@@ -16,5 +16,4 @@ namespace HekkiCloud.Infrastructure.Access
             builder.HasIndex(x => new { x.ClubId, x.OccurredAt });
         }
     }
-
 }

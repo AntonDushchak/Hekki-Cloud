@@ -91,9 +91,11 @@ With neither set, `hekki_cloud` sees no rows. `hekki_cloud_owner` owns the table
 
 | Tables | Club | Platform |
 |---|---|---|
-| `tracks`, `club_staff`, `audit_log` | reads and writes its own rows | all |
+| `tracks`, `club_staff`, `audit_log`, `api_keys` | reads and writes its own rows | all |
 | `clubs`, `groups`, `group_clubs` | reads itself, its groups and memberships | all |
 | `accounts` and other Identity tables | no policies yet | all |
+
+A request with a key does not know its club yet, and row-level security hides all keys until it does. `find_api_key(hash)` runs as the table owner (`SECURITY DEFINER`) and returns only the club, the scopes and the id of an active key with that hash. Only `hekki_cloud` may call it.
 
 To try it in `psql` as `hekki_cloud`:
 
