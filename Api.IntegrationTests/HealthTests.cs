@@ -21,11 +21,9 @@ public class HealthTests
     [Test]
     public async Task Is_ready_with_database()
     {
-        var connection = Environment.GetEnvironmentVariable("HEKKI_CLOUD_TEST_DB");
-        if (string.IsNullOrEmpty(connection))
-            Assert.Ignore("HEKKI_CLOUD_TEST_DB is not set");
+        TestDatabase.IgnoreIfMissing();
 
-        await using var factory = new ApiFactory(connection!);
+        await using var factory = new ApiFactory(TestDatabase.Api!);
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/health/ready");

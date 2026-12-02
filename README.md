@@ -108,4 +108,26 @@ SELECT * FROM tracks;
 dotnet test HekkiCloud.slnx
 ```
 
-The database test runs only when `HEKKI_CLOUD_TEST_DB` contains a connection string.
+Database tests run against a separate database, `hekki_cloud_test`. **They wipe it before running**, so never point them at a database you work with. Without it they are skipped.
+
+1. Create the database in `psql` as `postgres`. The roles already exist; privileges are per database, so they are granted again:
+
+   ```sql
+   CREATE DATABASE hekki_cloud_test OWNER hekki_cloud_owner;
+   \c hekki_cloud_test
+   GRANT USAGE ON SCHEMA public TO hekki_cloud;
+   REVOKE CREATE ON SCHEMA public FROM PUBLIC, hekki_cloud;
+   ALTER DEFAULT PRIVILEGES FOR ROLE hekki_cloud_owner IN SCHEMA public
+     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO hekki_cloud;
+   ALTER DEFAULT PRIVILEGES FOR ROLE hekki_cloud_owner IN SCHEMA public
+     GRANT USAGE, SELECT ON SEQUENCES TO hekki_cloud;
+   ```
+
+2. Add two connection strings to the user secrets of `HekkiCloud.Api` (or set them as environment variables):
+
+   ```json
+   "HEKKI_CLOUD_TEST_DB": "Host=localhost;Port=5432;Database=hekki_cloud_test;Username=hekki_cloud;Password=<password>",
+   "HEKKI_CLOUD_TEST_DB_OWNER": "Host=localhost;Port=5432;Database=hekki_cloud_test;Username=hekki_cloud_owner;Password=<password>"
+   ```
+
+The tests apply the migrations themselves. `ClubIsolationTests` checks row-level security: two clubs do not see or change each other's rows, and a reused connection does not keep the previous club.
