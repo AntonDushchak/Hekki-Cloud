@@ -46,7 +46,29 @@ Requires .NET 10 SDK, `dotnet-ef` and PostgreSQL.
 
    Only `dotnet ef` uses `HekkiCloudOwner`. On a server, do not give it to the running API.
 
-3. Run:
+3. Apply the migrations. They run as `hekki_cloud_owner`, see `HekkiCloud.Api/MigrationsDbContextFactory.cs`.
+
+   ```powershell
+   dotnet ef database update --project HekkiCloud.Infrastructure --startup-project HekkiCloud.Api
+   ```
+
+   The first run logs a failed `SELECT` from `__EFMigrationsHistory`: the table does not exist yet. The run succeeded if it ends with `Done.`
+
+   The default privileges also give the API access to `__EFMigrationsHistory`. Remove it once, in `psql` as `hekki_cloud_owner`:
+
+   ```sql
+   REVOKE ALL ON "__EFMigrationsHistory" FROM hekki_cloud;
+   ```
+
+   To add a migration:
+
+   ```powershell
+   dotnet ef migrations add <Name> --project HekkiCloud.Infrastructure --startup-project HekkiCloud.Api
+   ```
+
+   Read its SQL before applying it: `dotnet ef migrations script`. Never change a migration that was already applied on a server, add a new one.
+
+4. Run:
 
    ```powershell
    dotnet run --project HekkiCloud.Api
