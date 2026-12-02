@@ -60,6 +60,8 @@ Requires .NET 10 SDK, `dotnet-ef` and PostgreSQL.
    REVOKE ALL ON "__EFMigrationsHistory" FROM hekki_cloud;
    ```
 
+   Some migrations change privileges by role name: the API may only add to and read `audit_log`. Keep the role names exactly `hekki_cloud` and `hekki_cloud_owner`.
+
    To add a migration:
 
    ```powershell
