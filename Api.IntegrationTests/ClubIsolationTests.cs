@@ -1,7 +1,6 @@
 using HekkiCloud.Domain.Access;
 using HekkiCloud.Domain.Clubs;
 using HekkiCloud.Infrastructure.Access;
-using System.Security.Cryptography;
 using HekkiCloud.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -210,9 +209,11 @@ public class ClubIsolationTests
     private static Task<List<Guid>> FindClub(HekkiCloudDbContext db, string hash) =>
         db.Database.SqlQuery<Guid>($"""SELECT club_id AS "Value" FROM find_api_key({hash})""").ToListAsync();
 
-    private static ApiKey Key(Guid clubId) =>
-        new(clubId, "test", "hk_test", Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)),
-            ["racers:read"], DateTimeOffset.UtcNow.AddMinutes(-1));
+    private static ApiKey Key(Guid clubId)
+    {
+        var secret = ApiKeySecret.New();
+        return new(clubId, "test", secret.Prefix, secret.Hash, ["racers:read"], DateTimeOffset.UtcNow.AddMinutes(-1));
+    }
 
     private static AuditEntry Entry(Guid? clubId, string action) =>
         new(DateTimeOffset.UtcNow, AccountId, clubId, action, "test", Guid.NewGuid(), "{}");
