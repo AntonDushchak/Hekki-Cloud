@@ -206,8 +206,11 @@ public class ClubIsolationTests
         });
     }
 
-    private static Task<List<Guid>> FindClub(HekkiCloudDbContext db, string hash) =>
-        db.Database.SqlQuery<Guid>($"""SELECT club_id AS "Value" FROM find_api_key({hash})""").ToListAsync();
+    private static async Task<Guid[]> FindClub(HekkiCloudDbContext db, string hash)
+    {
+        var found = await new ApiKeyLookup(db).FindByHashAsync(hash, CancellationToken.None);
+        return found is null ? [] : [found.ClubId];
+    }
 
     private static ApiKey Key(Guid clubId)
     {

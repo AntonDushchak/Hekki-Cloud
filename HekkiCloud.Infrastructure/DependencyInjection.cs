@@ -1,3 +1,5 @@
+using HekkiCloud.Application.Access;
+using HekkiCloud.Infrastructure.Access;
 using HekkiCloud.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -16,6 +18,7 @@ public static class DependencyInjection
             throw new InvalidOperationException($"Connection string '{ConnectionName}' is not set, see README.md");
 
         services.AddScoped<AccessInterceptor>();
+        services.AddScoped<IApiKeyLookup, ApiKeyLookup>();
 
         services.AddDbContext<HekkiCloudDbContext>((sp, options) =>
         {

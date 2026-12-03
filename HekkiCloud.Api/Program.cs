@@ -2,6 +2,7 @@ using HekkiCloud.Api.Access;
 using HekkiCloud.Application;
 using HekkiCloud.Application.Access;
 using HekkiCloud.Infrastructure;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,6 +15,8 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddScoped<AccessContext>();
 builder.Services.AddScoped<IAccessContext>(provider => provider.GetRequiredService<AccessContext>());
+builder.Services.AddAuthentication(ApiKeyAuthenticationHandler.SchemeName)
+    .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationHandler.SchemeName, null);
 
 var app = builder.Build();
 
@@ -23,6 +26,7 @@ app.UseStatusCodePages();
 if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
