@@ -34,3 +34,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Local notes and plan, never committed
+docs/
