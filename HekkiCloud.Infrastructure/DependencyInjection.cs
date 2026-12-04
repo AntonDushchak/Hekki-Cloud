@@ -1,5 +1,7 @@
 using HekkiCloud.Application.Access;
+using HekkiCloud.Application.Clubs;
 using HekkiCloud.Infrastructure.Access;
+using HekkiCloud.Infrastructure.Clubs;
 using HekkiCloud.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -19,6 +21,7 @@ public static class DependencyInjection
 
         services.AddScoped<AccessInterceptor>();
         services.AddScoped<IApiKeyLookup, ApiKeyLookup>();
+        services.AddScoped<IClubQueries, ClubQueries>();
 
         services.AddDbContext<HekkiCloudDbContext>((sp, options) =>
         {

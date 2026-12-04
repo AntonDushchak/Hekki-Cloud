@@ -78,6 +78,21 @@ Requires .NET 10 SDK, `dotnet-ef` and PostgreSQL.
 
 `/health/live` — the API is running, `/health/ready` — the database is reachable, `/openapi/v1.json` — API description (Development only).
 
+## API keys
+
+Programs and club sites call the API with a key of their club, one key per installation:
+
+```
+GET /v1/club
+Authorization: Bearer hk_...
+```
+
+The key is shown once, when it is issued. The database keeps only its first characters (`prefix`, to recognise it) and its SHA-256 hash. A lost key cannot be shown again: revoke it and issue a new one. Without a key, with an unknown or revoked key, or with a key of an inactive club the API answers `401`.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /v1/club` | the club of the key |
+
 ## Row-level security
 
 Tables with club data are protected in the database. Each connection says who is asking:
